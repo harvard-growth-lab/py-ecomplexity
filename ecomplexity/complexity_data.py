@@ -146,10 +146,13 @@ class ComplexityData:
             self.mcp_t = convert_to_binary(self.rpop_t, rpop_mcp_threshold_input)
 
         elif presence_test == "both":
+            # Present if either test is passed (as in Stata's ecomplexity with
+            # both rca() and rpop()), so Mcp stays binary
             self.calculate_rpop(pop, t)
-            self.mcp_t = convert_to_binary(
-                self.rca_t, rca_mcp_threshold_input
-            ) + convert_to_binary(self.rpop_t, rpop_mcp_threshold_input)
+            self.mcp_t = np.maximum(
+                convert_to_binary(self.rca_t, rca_mcp_threshold_input),
+                convert_to_binary(self.rpop_t, rpop_mcp_threshold_input),
+            )
 
     def calculate_manual_mcp(self):
         """If pre-computed MCP supplied, reshape"""

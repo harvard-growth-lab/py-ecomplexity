@@ -1,5 +1,7 @@
 """Test that Stata fixture fixtures load correctly and can be used for comparison."""
 
+from pathlib import Path
+
 import pandas as pd
 
 from ecomplexity import ecomplexity
@@ -110,3 +112,30 @@ def test_stata_fixture_comparison_structure(
     # We expect at least some matches
     both_present = merged[merged["eci_py"].notna() & merged["eci_st"].notna()]
     assert len(both_present) > 0
+
+
+def test_both_presence_matches_stata_union(
+    trade_data_fixture, trade_cols_mapping_fixture, population_data_fixture
+):
+    """presence_test="both" should match Stata's rca(1) rpop(1), a union of the tests."""
+    stata = pd.read_csv(
+        Path(__file__).parent / "fixtures" / "stata_rca_rpop_combined.csv"
+    )
+    trade = trade_data_fixture[
+        trade_data_fixture["origin"].isin(stata["origin"].unique())
+    ]
+    result = ecomplexity(
+        trade,
+        trade_cols_mapping_fixture,
+        presence_test="both",
+        pop=population_data_fixture,
+        check_logsupermodularity=False,
+    )
+    merged = result.merge(stata, on=["year", "origin", "hs92"], suffixes=("_py", "_st"))
+
+    assert len(merged) == len(stata)
+    assert set(merged["mcp"].unique()) <= {0, 1}
+    assert (merged["mcp"] == merged["M"]).all()
+    assert (merged["diversity_py"] == merged["diversity_st"]).all()
+    assert (merged["ubiquity_py"] == merged["ubiquity_st"]).all()
+    assert (merged["eci_py"] - merged["eci_st"]).abs().max() < 0.01

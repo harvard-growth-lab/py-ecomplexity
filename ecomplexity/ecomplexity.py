@@ -231,7 +231,7 @@ def ecomplexity(
         if check_logsupermodularity:
             if presence_test == "rpop":
                 matrix = cdata.rpop_t
-            elif presence_test == "rca":
+            elif presence_test in ("rca", "both"):
                 matrix = cdata.rca_t
             elif presence_test == "manual":
                 matrix = cdata.mcp_t
